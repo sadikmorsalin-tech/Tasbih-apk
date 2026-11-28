@@ -103,6 +103,13 @@ h3{color:var(--pd);margin:14px 0 8px}
 .qv .cd.sel{background:var(--p);color:var(--on);font-weight:700}
 .qv .chip{font-family:inherit}.qv .chips{overflow:visible;padding-bottom:0}.qv .card{border-left:0}.qv .hero{text-align:left}
 .fab.pill{width:auto;padding:0 22px;height:54px;border-radius:30px;font-size:16px;font-weight:700}
+.backup{margin-top:22px}
+.backup h4{margin:0 0 4px;font-size:15.5px;color:var(--pd)}
+.backup p{margin:0 0 8px;font-size:13px;color:var(--mu)}
+.backup textarea{width:100%;height:70px;border-radius:14px;border:1.5px solid var(--bd);background:var(--card);color:var(--tx);font-size:12px;padding:8px;resize:vertical;font-family:ui-monospace,monospace}
+.backup .row{display:flex;gap:8px;margin-top:8px}
+.backup .row .btn{flex:1;width:auto;min-height:46px;border-radius:99px}
+.backup .msg{text-align:center;color:var(--pd);font-weight:600;margin-top:12px;font-size:15px;min-height:20px}
 </style>
 </head>
 <body>
@@ -120,6 +127,33 @@ try{var raw=localStorage.getItem('tt1');if(raw)S=JSON.parse(raw)}catch(e){}
 S.tasbihs=S.tasbihs||[];S.chals=S.chals||[];S.hist=S.hist||{};S.nm=S.nm||{};if(!S.theme){try{S.theme=matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'}catch(e){S.theme='light'}}document.documentElement.setAttribute('data-theme',S.theme);
 var V={tab:'rep',sub:null,ctab:'active',cid:null,draft:{},rp:'day',rd:Date.now()};
 function save(){try{localStorage.setItem('tt1',JSON.stringify(S))}catch(e){}}
+var bkArmed=false,bkMsg='';
+function bkJSON(){return JSON.stringify({v:1,t:Date.now(),tt1:S,qj1:QS})}
+function bkHTML(){
+  return '<div class="backup"><h4>ব্যাকআপ</h4>'
+  +'<p>নিরাপদ থাকতে নিচের লেখাটা কোথাও কপি করে রাখো। ফোন বদলালে এখানে পেস্ট করে রিস্টোর করা যাবে।</p>'
+  +'<textarea id="bk" spellcheck="false">'+esc(bkJSON())+'</textarea>'
+  +'<div class="row"><button class="btn" style="flex:1;width:auto" onclick="bkCopy()">কপি করো</button><button class="btn" id="bkr" style="flex:1;width:auto;background:var(--soft);color:var(--pd)" onclick="bkRestore()">'+(bkArmed?'নিশ্চিত? আবার চাপো':'রিস্টোর করো')+'</button></div>'
+  +'<div class="msg" id="bkm">'+bkMsg+'</div></div>';
+}
+function bkCopy(){
+  var ta=$('bk');if(!ta)return;ta.select();
+  try{navigator.clipboard.writeText(ta.value).then(function(){bkMsg='কপি হয়েছে ✓';render()},function(){bkMsg='লেখাটা সিলেক্ট হয়েছে, নিজে কপি করো';render()})}catch(x){bkMsg='লেখাটা সিলেক্ট হয়েছে, নিজে কপি করো';render()}
+}
+function bkRestore(){
+  if(!bkArmed){bkArmed=true;var b=$('bkr');if(b)b.textContent='নিশ্চিত? আবার চাপো';var m=$('bkm');if(m)m.textContent='সতর্কতা: এতে বর্তমান ডাটা বদলে যাবে';return}
+  try{
+    var o=JSON.parse($('bk').value);
+    if(!o||typeof o.tt1!=='object')throw 0;
+    S=o.tt1;S.tasbihs=S.tasbihs||[];S.chals=S.chals||[];S.hist=S.hist||{};S.nm=S.nm||{};
+    if(!S.theme)S.theme='light';
+    if(o.qj1&&typeof o.qj1==='object'){QS=o.qj1;QS.js=QS.js||[]}
+    save();q_save();
+    document.documentElement.setAttribute('data-theme',S.theme);
+    bkMsg='রিস্টোর হয়েছে ✓';
+  }catch(x){bkMsg='লেখাটা ঠিক নেই, রিস্টোর হয়নি'}
+  bkArmed=false;render();
+}
 function today(){return new Date().toDateString()}
 function rollDay(){if(S.day!==today()){S.day=today();S.tasbihs.forEach(function(t){t.today=0});save()}}
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
@@ -140,6 +174,7 @@ function addChal(c,n,lg){
 }
 function render(){
   rollDay();
+  if(V.tab!=='about'){bkArmed=false;bkMsg=''}
   var h='',m='',fab=false,nav=true;
   var titles={rep:'Overview',log:'Tasbih Log',counter:'Counter',chal:'Challenges',about:'About Developer'};
   if(V.tab==='q'){var qv=qview();h='<header>'+(qv.back?'<button class="back" onclick="QV.sub=null;render()">←</button>':'')+'<button class="thm" onclick="toggleTheme()">'+(S.theme==='dark'?'☀️':'🌙')+'</button>'+qv.title+'</header>';m=qv.m;fab=qv.fab;nav=qv.nav}else if(V.sub==='add'){
@@ -194,7 +229,7 @@ function render(){
         +'<div class="row" style="margin-top:14px"><button class="circ m" onclick="cadd('+c.id+',-1)">−</button><button class="btn" onclick="cask('+c.id+')">+ Add Count</button><button class="circ" onclick="cadd('+c.id+',1)">+</button></div></div>'}).join('')
         :'<div class="empty"><div class="t" style="color:var(--mu)">'+(V.ctab==='active'?'No active challenges':'No completed challenges yet')+'</div></div>';
     }else{
-      m='<div class="t" style="font-size:24px">About Me</div><p class="mu" style="font-size:16px;line-height:1.6">Assalamu Alaikum, I am Sadik Mursalin. As a technology enthusiast, I have always wanted to create something that truly benefits people.</p><div class="card"><div class="t" style="color:var(--pd)">✨ App Purpose</div><p class="mu" style="font-size:16px;line-height:1.6">The main purpose of this app is to help people easily track their daily Dhikr or Tasbih. I am not taking any money for this app, and no ads have been included. It is completely for the sake of Allah (Fee Sabilillah).</p><p style="color:var(--pd);font-weight:700;line-height:1.6">I only request your Prayers for me and my family. May Allah accept all our worship.</p></div><p class="mu" style="text-align:center;font-style:italic">Just keep me in your Prayers ❤️</p>';
+      m='<div class="t" style="font-size:24px">About Me</div><p class="mu" style="font-size:16px;line-height:1.6">Assalamu Alaikum, I am Sadik Mursalin. As a technology enthusiast, I have always wanted to create something that truly benefits people.</p><div class="card"><div class="t" style="color:var(--pd)">✨ App Purpose</div><p class="mu" style="font-size:16px;line-height:1.6">The main purpose of this app is to help people easily track their daily Dhikr or Tasbih. I am not taking any money for this app, and no ads have been included. It is completely for the sake of Allah (Fee Sabilillah).</p><p style="color:var(--pd);font-weight:700;line-height:1.6">I only request your Prayers for me and my family. May Allah accept all our worship.</p></div><p class="mu" style="text-align:center;font-style:italic">Just keep me in your Prayers ❤️</p>'+bkHTML();
     }
   }
   if(V.tab==='rep'&&!V.sub){var sg='<div class="qv"><div class="seg"><button class="'+(V.os==='q'?'':'on')+'" onclick="V.os=\'t\';render()">🔢 Tasbih</button><button class="'+(V.os==='q'?'on':'')+'" onclick="V.os=\'q\';render()">📖 Quran</button></div></div>';if(V.os==='q'){h=h.split('<div class="tabs">')[0]+qovTabs();m=sg+'<div class="qv">'+q_ovHTML()+'</div>'}else m=sg+m}
